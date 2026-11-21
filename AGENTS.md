@@ -58,7 +58,7 @@ class Config:
     apple_music: AppleMusicConfig
 ```
 
-**Flat Output**: All downloads go directly to `config.output_dir`, no subfolders.
+**Flat Output**: Finished downloads land directly in `config.output_dir`, no subfolders. While a track downloads, its files sit in a hidden folder there (`.ytdlp-*` for YouTube and Spotify, `.gamdl-*` for Apple Music) that is removed when the download ends.
 
 ## Development Workflow
 

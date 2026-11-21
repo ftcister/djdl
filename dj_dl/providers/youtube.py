@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import shutil
+import tempfile
+import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -15,6 +18,11 @@ from dj_dl.providers.base import BaseProvider, ProviderResult, Track, filename_s
 logger = logging.getLogger(__name__)
 
 logging.getLogger("yt_dlp").setLevel(logging.ERROR)
+
+# yt-dlp can convert straight into the name its template gives, so a conversion cut short can
+# look like a finished file. Each download runs in a folder of its own named with this prefix,
+# and only a finished file leaves it.
+_DOWNLOAD_FOLDER_PREFIX = ".ytdlp-"
 
 
 class YouTubeProvider(BaseProvider):
@@ -142,12 +150,13 @@ class YouTubeProvider(BaseProvider):
     ) -> Path:
         output_dir.mkdir(parents=True, exist_ok=True)
         base_name = filename_stem(track)
-
-        output_template = str(output_dir / f"{base_name}.%(ext)s")
+        # The folder sits inside output_dir so the finished file reaches its final name by a
+        # rename, which is atomic and works only within one filesystem.
+        download_dir = Path(tempfile.mkdtemp(prefix=_DOWNLOAD_FOLDER_PREFIX, dir=output_dir))
 
         ydl_opts: dict[str, Any] = {
             "format": "bestaudio/best",
-            "outtmpl": output_template,
+            "outtmpl": str(download_dir / f"{base_name}.%(ext)s"),
             "postprocessors": [
                 {
                     "key": "FFmpegExtractAudio",
@@ -182,21 +191,37 @@ class YouTubeProvider(BaseProvider):
 
             ydl_opts["progress_hooks"] = [_hook]
 
+        stopped_waiting = threading.Event()
+
         def _download() -> dict[str, Any] | None:
-            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                return ydl.extract_info(track.download_url, download=True)
+            try:
+                with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                    return ydl.extract_info(track.download_url, download=True)
+            finally:
+                # yt-dlp keeps running after `download` stops waiting for it, as on Ctrl-C, and
+                # can recreate the folder. `download` sets the event before removing the folder,
+                # so whichever of the two finishes last removes it. What yt-dlp wrote is not
+                # moved: untagged under its final name, the file would be skipped by later runs.
+                if stopped_waiting.is_set():
+                    shutil.rmtree(download_dir, ignore_errors=True)
 
-        info = await asyncio.to_thread(_download)
-        if info:
-            self._backfill_track(track, info)
+        try:
+            info = await asyncio.to_thread(_download)
+            if info:
+                self._backfill_track(track, info)
 
-        expected_path = output_dir / f"{base_name}.m4a"
-        if expected_path.exists():
-            return expected_path
+            audio_file: Path | None = download_dir / f"{base_name}.m4a"
+            if not audio_file.exists():
+                # yt-dlp does not always write the name the template spells; the folder holds
+                # only this download.
+                audio_file = next(download_dir.glob("*.m4a"), None)
+            if audio_file is None:
+                logger.error(
+                    "Downloaded file not found in %s for track: %s", output_dir, track.title
+                )
+                raise FileNotFoundError(f"Downloaded file not found in {output_dir}")
 
-        for f in output_dir.glob("*.m4a"):
-            if base_name in f.name:
-                return f
-
-        logger.error("Downloaded file not found in %s for track: %s", output_dir, track.title)
-        raise FileNotFoundError(f"Downloaded file not found in {output_dir}")
+            return audio_file.replace(output_dir / f"{base_name}.m4a")
+        finally:
+            stopped_waiting.set()
+            shutil.rmtree(download_dir, ignore_errors=True)
