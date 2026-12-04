@@ -10,7 +10,6 @@ from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 
-from dj_dl.analyzer import analyze_track, is_analyzed
 from dj_dl.config import Config
 from dj_dl.metadata import embed_metadata
 from dj_dl.providers.base import BaseProvider, ProviderResult, Track, filename_stem
@@ -139,12 +138,6 @@ class DownloadManager:
             await embed_metadata(downloaded_path, job.track)
         except Exception as e:
             logger.warning("Metadata embedding failed for %s: %s", downloaded_path, e)
-
-        if self.config.auto_analyze and job.filepath and not is_analyzed(job.filepath):
-            try:
-                analyze_track(job.filepath)
-            except Exception as e:
-                logger.warning("Analysis failed for %s: %s", job.filepath, e)
 
         job.status = JobStatus.completed
 

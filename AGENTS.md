@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-djdl is a multi-platform DJ music downloader CLI tool. Users interact with it via the `djdl` terminal command. It downloads tracks and playlists from YouTube, Spotify, and Apple Music, outputting AAC M4A files with full metadata and BPM/key analysis.
+djdl is a multi-platform DJ music downloader CLI tool. Users interact with it via the `djdl` terminal command. It downloads tracks and playlists from YouTube, Spotify, and Apple Music, outputting AAC M4A files with full metadata.
 
 **User-facing command:** `djdl` (installed via `uv tool install`)
 **Installation:** `curl -sL .../install.sh | bash`
@@ -17,7 +17,6 @@ djdl is a multi-platform DJ music downloader CLI tool. Users interact with it vi
 - yt-dlp (YouTube downloading)
 - gamdl (Apple Music downloading)
 - mutagen (metadata embedding)
-- librosa (BPM/key analysis)
 - httpx (HTTP client)
 
 ### Project Structure
@@ -28,7 +27,6 @@ dj_dl/
   config.py           # YAML config with dataclasses
   downloader.py       # DownloadManager with asyncio concurrency
   metadata.py         # M4A/MP3/FLAC metadata embedder
-  analyzer.py         # BPM and key detection
   auth.py             # Apple Music browser auth
   providers/
     __init__.py
@@ -112,8 +110,7 @@ uv add <package>
 
 1. **Apple Music**: Requires active subscription + cookie export
 2. **Spotify**: Audio sourced from YouTube (not native Spotify streams)
-3. **BPM/Key**: Uses librosa which may fallback to audioread for M4A
-4. **Type Checker**: gamdl types may show errors in ty (external library)
+3. **Type Checker**: gamdl types may show errors in ty (external library)
 
 ## Extension Points
 
@@ -149,7 +146,6 @@ Runtime dependencies use `~=` (compatible release) in `pyproject.toml`, except y
 - spotipy ~= 2.26.0
 - ytmusicapi ~= 1.12.0
 - rapidfuzz ~= 3.13.0
-- librosa ~= 0.11.0
 - browser-cookie3 ~= 0.20.1
 - playwright ~= 1.59.0
 

@@ -84,3 +84,20 @@ class TestConfigWithUnknownKeys:
         assert config.spotify == SpotifyConfig()
         assert config.apple_music == AppleMusicConfig()
         assert caplog.records == []
+
+
+class TestConfigWrittenByEarlierVersions:
+    def test_retired_key_loads_without_a_warning(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """A file holding `auto_analyze`, which earlier versions wrote, loads without a warning."""
+        # ARRANGE
+        config_file = tmp_path / "config.yaml"
+        config_file.write_text("output_dir: /custom/path\nauto_analyze: true\n")
+
+        # ACT
+        config = load_config(config_file)
+
+        # ASSERT
+        assert config.output_dir == Path("/custom/path")
+        assert caplog.records == []

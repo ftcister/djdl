@@ -81,7 +81,7 @@ async def test_tracks_saved_under_the_same_name_are_downloaded_once(tmp_path, se
     ]
     provider = _RecordingProvider()
     # Two download slots let both tracks start before either file exists.
-    config = Config(output_dir=tmp_path, concurrent_downloads=2, auto_analyze=False)
+    config = Config(output_dir=tmp_path, concurrent_downloads=2)
     manager = DownloadManager(config)
 
     report = await manager.download(ProviderResult(tracks=tracks, source="youtube"), provider)
@@ -96,7 +96,7 @@ async def test_error_names_the_track_that_failed(tmp_path):
     url = "https://www.youtube.com/watch?v=aaaaaaaaaaa"
     tracks = [Track(title="Example Song", artist="Example Artist", download_url=url)]
     provider = _RecordingProvider(failures={url: 2})
-    manager = DownloadManager(Config(output_dir=tmp_path, auto_analyze=False))
+    manager = DownloadManager(Config(output_dir=tmp_path))
 
     report = await manager.download(ProviderResult(tracks=tracks, source="youtube"), provider)
 
@@ -116,7 +116,7 @@ async def test_failed_download_gets_one_more_attempt_after_the_batch(tmp_path):
     ]
     provider = _RecordingProvider(failures={first_url: 1})
     # One download slot makes the attempt order deterministic.
-    config = Config(output_dir=tmp_path, concurrent_downloads=1, auto_analyze=False)
+    config = Config(output_dir=tmp_path, concurrent_downloads=1)
 
     report = await DownloadManager(config).download(
         ProviderResult(tracks=tracks, source="youtube"), provider
@@ -131,7 +131,7 @@ async def test_download_failing_both_attempts_is_reported_once(tmp_path):
     url = "https://www.youtube.com/watch?v=aaaaaaaaaaa"
     tracks = [Track(title="Example Song", artist="Example Artist", download_url=url)]
     provider = _RecordingProvider(failures={url: 2})
-    manager = DownloadManager(Config(output_dir=tmp_path, auto_analyze=False))
+    manager = DownloadManager(Config(output_dir=tmp_path))
 
     report = await manager.download(ProviderResult(tracks=tracks, source="youtube"), provider)
 
@@ -150,7 +150,7 @@ class TestDownloadOutput:
             Track(title="Old Song", artist="Example Artist", download_url="https://youtu.be/a"),
             Track(title="New Song", artist="Example Artist", download_url="https://youtu.be/b"),
         ]
-        manager = DownloadManager(Config(output_dir=tmp_path, auto_analyze=False))
+        manager = DownloadManager(Config(output_dir=tmp_path))
 
         # ACT
         report = await manager.download(
