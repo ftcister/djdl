@@ -14,7 +14,6 @@ from dj_dl.analyzer import analyze_track, is_analyzed
 from dj_dl.config import Config
 from dj_dl.metadata import embed_metadata
 from dj_dl.providers.base import BaseProvider, ProviderResult, Track, filename_stem
-from dj_dl.rekordbox_xml import RekordboxTrack, generate_xml_file
 
 logger = logging.getLogger(__name__)
 
@@ -107,33 +106,6 @@ class DownloadManager:
                 report.skipped += 1
 
         report.duration_seconds = time.monotonic() - start
-
-        # Tracks skipped because an earlier run downloaded them are exported too, so a rerun
-        # that fetches only the tracks that failed still exports the whole playlist.
-        playlist_files = [job.filepath for job in jobs if job.filepath]
-        if playlist_files:
-            rb_tracks = []
-            for f in playlist_files:
-                try:
-                    from mutagen.mp4 import MP4
-
-                    audio = MP4(str(f))
-                    rb_tracks.append(
-                        RekordboxTrack(
-                            path=str(f.resolve()),
-                            title=audio.get("\xa9nam", [f.stem])[0],
-                            artist=audio.get("\xa9ART", [""])[0],
-                            album=audio.get("\xa9alb", [""])[0],
-                            genre=audio.get("\xa9gen", [""])[0],
-                        )
-                    )
-                except Exception:
-                    rb_tracks.append(RekordboxTrack(path=str(f.resolve()), title=f.stem, artist=""))
-            playlist_label = result.playlist_name or f"{provider.name} - Download"
-            folder_name = self.config.output_dir.name or "djdl"
-            xml_path = self.config.output_dir / f"{folder_name}.xml"
-            generate_xml_file(self.config.output_dir, rb_tracks, playlist_label, xml_path)
-
         return report
 
     async def _process_single(

@@ -1,6 +1,6 @@
 # djdl
 
-Multi-platform DJ music downloader for YouTube, Spotify, and Apple Music. Downloads tracks and playlists at maximum Rekordbox-compatible quality (AAC M4A) with full metadata, BPM/key analysis, and automatic Rekordbox XML export.
+Multi-platform DJ music downloader for YouTube, Spotify, and Apple Music. Downloads tracks and playlists at maximum Rekordbox-compatible quality (AAC M4A) with full metadata and BPM/key analysis.
 
 ## Features
 
@@ -10,7 +10,6 @@ Multi-platform DJ music downloader for YouTube, Spotify, and Apple Music. Downlo
 - **Flat output** — All files land directly in your configured folder
 - **Metadata embedding** — Title, artist, album, artwork, genre via mutagen
 - **BPM & Key analysis** — Automatic analysis with librosa, writes TBPM/TKEY tags
-- **Rekordbox XML export** — Auto-generates XML for direct Rekordbox import
 
 ## Installation
 
@@ -111,7 +110,6 @@ djdl https://youtube.com/playlist?list=xxx
 - Downloads AAC M4A at best available quality
 - Embeds metadata (title, artist, album, artwork, genre)
 - Analyzes BPM and key automatically
-- Generates `DJ.xml` in your download folder for Rekordbox import
 - All files land **flat** in your configured folder (no subfolders)
 
 ### 4. After downloading
@@ -124,7 +122,6 @@ You will see:
 ```
 Bass Rider - Sidney Charles.m4a
 Knock2 - dashstar＊ (VIP).m4a
-DJ.xml                      ← import this into Rekordbox
 ```
 
 ### 5. Update
@@ -235,7 +232,6 @@ make validate       # lint-fix + format + typecheck + test
 make clean          # Remove test artifacts and pycache
 make test-auth      # Run auth tests only
 make test-integration   # Run integration tests only
-make test-rekordbox     # Run rekordbox tests only
 ```
 
 ## Architecture
@@ -247,7 +243,6 @@ dj_dl/
   downloader.py       # Download manager with concurrency
   metadata.py         # Mutagen metadata embedder
   analyzer.py         # BPM/key detection with librosa
-  rekordbox_xml.py    # Rekordbox XML export
   auth.py             # Apple Music authentication
   providers/
     base.py           # BaseProvider ABC

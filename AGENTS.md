@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-djdl is a multi-platform DJ music downloader CLI tool. Users interact with it via the `djdl` terminal command. It downloads tracks and playlists from YouTube, Spotify, and Apple Music, outputting AAC M4A files with full metadata, BPM/key analysis, and Rekordbox XML export.
+djdl is a multi-platform DJ music downloader CLI tool. Users interact with it via the `djdl` terminal command. It downloads tracks and playlists from YouTube, Spotify, and Apple Music, outputting AAC M4A files with full metadata and BPM/key analysis.
 
 **User-facing command:** `djdl` (installed via `uv tool install`)
 **Installation:** `curl -sL .../install.sh | bash`
@@ -29,7 +29,6 @@ dj_dl/
   downloader.py       # DownloadManager with asyncio concurrency
   metadata.py         # M4A/MP3/FLAC metadata embedder
   analyzer.py         # BPM and key detection
-  rekordbox_xml.py    # Rekordbox XML export
   auth.py             # Apple Music browser auth
   providers/
     __init__.py

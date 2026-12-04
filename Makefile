@@ -1,4 +1,4 @@
-.PHONY: install uninstall test test-q lint lint-fix format format-check typecheck check validate clean precommit test-auth test-integration test-rekordbox
+.PHONY: install uninstall test test-q lint lint-fix format format-check typecheck check validate clean precommit test-auth test-integration
 
 install:
 	uv tool install -e "." --quiet
@@ -46,6 +46,3 @@ test-auth:
 
 test-integration:
 	uv run pytest tests/test_integration.py -v
-
-test-rekordbox:
-	uv run pytest tests/test_rekordbox_xml.py tests/test_rekordbox_integration.py -v

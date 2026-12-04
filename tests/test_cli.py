@@ -81,7 +81,7 @@ def test_output_dir_option_overrides_the_configured_folder(tmp_path):
         result = runner.invoke(app, ["download", URL, "--output-dir", str(requested)])
 
     assert result.exit_code == 0
-    # The manager is built from the overridden config, so audio and XML both land here.
+    # The manager is built from the overridden config, so the audio files land here.
     assert manager_cls.call_args.args[0].output_dir == requested.resolve()
     assert requested.is_dir()
 

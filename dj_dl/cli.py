@@ -55,7 +55,6 @@ def download(
     config = load_config()
 
     # Overridden in memory and never saved, so the folder set by set-folder is untouched.
-    # Both the audio files and the Rekordbox XML follow config.output_dir.
     if output_dir:
         config.output_dir = Path(output_dir).expanduser().resolve()
         config.output_dir.mkdir(parents=True, exist_ok=True)
