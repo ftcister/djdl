@@ -1,11 +1,15 @@
 import subprocess
+import sys
 from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import click
+import pytest
+import typer
 from typer.testing import CliRunner
 
-from dj_dl.cli import app
+from dj_dl.cli import KNOWN_COMMANDS, app, main
 from dj_dl.config import Config
 from dj_dl.downloader import DownloadReport
 from dj_dl.providers.base import ProviderError, ProviderResult, Track
@@ -81,7 +85,7 @@ def test_output_dir_option_overrides_the_configured_folder(tmp_path):
         result = runner.invoke(app, ["download", URL, "--output-dir", str(requested)])
 
     assert result.exit_code == 0
-    # The manager is built from the overridden config, so audio and XML both land here.
+    # The manager is built from the overridden config, so the audio files land here.
     assert manager_cls.call_args.args[0].output_dir == requested.resolve()
     assert requested.is_dir()
 
@@ -113,3 +117,34 @@ def test_update_upgrades_yt_dlp_and_gamdl_when_reinstalling(tmp_path):
     assert reinstall[:3] == ["uv", "tool", "install"]
     upgraded = [reinstall[i + 1] for i, arg in enumerate(reinstall) if arg == "--upgrade-package"]
     assert sorted(upgraded) == ["gamdl", "yt-dlp"]
+
+
+class TestCommands:
+    def test_known_commands_are_the_registered_commands(self) -> None:
+        """`KNOWN_COMMANDS`, the names `main` does not take for a URL, are the app's commands."""
+        # ACT
+        command = typer.main.get_command(app)
+
+        # ASSERT
+        assert isinstance(command, click.Group)
+        assert set(command.commands) == KNOWN_COMMANDS
+
+    def test_analyze_is_taken_as_a_url_and_rejected(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """`djdl analyze` runs as `djdl download analyze`, and `analyze` matches no platform."""
+        # ARRANGE
+        monkeypatch.setattr(sys, "argv", ["djdl", "analyze"])
+        # Keeps the real config file from being read or created.
+        monkeypatch.setattr("dj_dl.cli.load_config", lambda: Config(output_dir=tmp_path))
+
+        # ACT
+        with pytest.raises(SystemExit) as exit_info:
+            main()
+
+        # ASSERT
+        assert exit_info.value.code == 1
+        assert "Could not detect platform" in capsys.readouterr().out

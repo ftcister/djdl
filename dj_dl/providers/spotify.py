@@ -372,17 +372,6 @@ class SpotifyProvider(BaseProvider):
             logger.debug("YouTube search fallback failed for %s: %s", track.title, e)
         return None, None
 
-        try:
-            result = await asyncio.to_thread(_search)
-            entries = result.get("entries", [])
-            if entries and entries[0]:
-                url = entries[0].get("webpage_url", entries[0].get("url", ""))
-                logger.debug("YT Search fallback matched %s", track.title)
-                return url
-        except Exception as e:
-            logger.debug("YouTube search fallback failed for %s: %s", track.title, e)
-        return None
-
     def _build_queries(self, track: Track) -> list[str]:
         if track.isrc:
             return [

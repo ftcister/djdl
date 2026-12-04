@@ -1,7 +1,6 @@
 import asyncio
 from collections.abc import Callable
 from pathlib import Path
-from xml.etree import ElementTree
 
 import pytest
 from yt_dlp.utils import DownloadError
@@ -46,18 +45,6 @@ class _RecordingProvider(BaseProvider):
         path = output_dir / f"{track.title} - {track.artist}.m4a"
         path.touch()
         return path
-
-
-def _xml_playlist_paths(xml_path: Path) -> list[Path]:
-    """Files of the playlist in a Rekordbox XML, in playlist order."""
-    root = ElementTree.parse(xml_path).getroot()
-    paths_by_id = {
-        track.attrib["TrackID"]: Path(track.attrib["Location"].removeprefix("file://localhost"))
-        for track in root.iterfind("COLLECTION/TRACK")
-    }
-    return [
-        paths_by_id[track.attrib["Key"]] for track in root.iterfind("PLAYLISTS/NODE/NODE/TRACK")
-    ]
 
 
 def test_download_job_creation():
@@ -114,7 +101,7 @@ async def test_tracks_saved_under_the_same_name_are_downloaded_once(tmp_path, se
     ]
     provider = _RecordingProvider()
     # Two download slots let both tracks start before either file exists.
-    config = Config(output_dir=tmp_path, concurrent_downloads=2, auto_analyze=False)
+    config = Config(output_dir=tmp_path, concurrent_downloads=2)
     manager = DownloadManager(config)
 
     report = await manager.download(ProviderResult(tracks=tracks, source="youtube"), provider)
@@ -129,7 +116,7 @@ async def test_error_names_the_track_that_failed(tmp_path):
     url = "https://www.youtube.com/watch?v=aaaaaaaaaaa"
     tracks = [Track(title="Example Song", artist="Example Artist", download_url=url)]
     provider = _RecordingProvider(failures={url: 2})
-    manager = DownloadManager(Config(output_dir=tmp_path, auto_analyze=False))
+    manager = DownloadManager(Config(output_dir=tmp_path))
 
     report = await manager.download(ProviderResult(tracks=tracks, source="youtube"), provider)
 
@@ -149,7 +136,7 @@ async def test_failed_download_gets_one_more_attempt_after_the_batch(tmp_path):
     ]
     provider = _RecordingProvider(failures={first_url: 1})
     # One download slot makes the attempt order deterministic.
-    config = Config(output_dir=tmp_path, concurrent_downloads=1, auto_analyze=False)
+    config = Config(output_dir=tmp_path, concurrent_downloads=1)
 
     report = await DownloadManager(config).download(
         ProviderResult(tracks=tracks, source="youtube"), provider
@@ -164,7 +151,7 @@ async def test_download_failing_both_attempts_is_reported_once(tmp_path):
     url = "https://www.youtube.com/watch?v=aaaaaaaaaaa"
     tracks = [Track(title="Example Song", artist="Example Artist", download_url=url)]
     provider = _RecordingProvider(failures={url: 2})
-    manager = DownloadManager(Config(output_dir=tmp_path, auto_analyze=False))
+    manager = DownloadManager(Config(output_dir=tmp_path))
 
     report = await manager.download(ProviderResult(tracks=tracks, source="youtube"), provider)
 
@@ -172,26 +159,31 @@ async def test_download_failing_both_attempts_is_reported_once(tmp_path):
     assert (report.completed, report.failed, len(report.errors)) == (0, 1, 1)
 
 
-@pytest.mark.asyncio
-async def test_rekordbox_xml_lists_tracks_already_on_disk(tmp_path):
-    # A rerun that fetches only the tracks that failed must still export the whole playlist.
-    existing = tmp_path / "Old Song - Example Artist.m4a"
-    existing.touch()
-    tracks = [
-        Track(title="Old Song", artist="Example Artist", download_url="https://youtu.be/a"),
-        Track(title="New Song", artist="Example Artist", download_url="https://youtu.be/b"),
-    ]
-    manager = DownloadManager(Config(output_dir=tmp_path, auto_analyze=False))
+class TestDownloadOutput:
+    async def test_download_leaves_only_audio_files_in_the_output_folder(
+        self, tmp_path: Path
+    ) -> None:
+        """The output folder holds one audio file per track, downloaded or already there."""
+        # ARRANGE
+        (tmp_path / "Old Song - Example Artist.m4a").touch()
+        tracks = [
+            Track(title="Old Song", artist="Example Artist", download_url="https://youtu.be/a"),
+            Track(title="New Song", artist="Example Artist", download_url="https://youtu.be/b"),
+        ]
+        manager = DownloadManager(Config(output_dir=tmp_path))
 
-    await manager.download(
-        ProviderResult(tracks=tracks, playlist_name="Example", source="youtube"),
-        _RecordingProvider(),
-    )
+        # ACT
+        report = await manager.download(
+            ProviderResult(tracks=tracks, playlist_name="Example Playlist", source="youtube"),
+            _RecordingProvider(),
+        )
 
-    assert _xml_playlist_paths(tmp_path / f"{tmp_path.name}.xml") == [
-        existing.resolve(),
-        (tmp_path / "New Song - Example Artist.m4a").resolve(),
-    ]
+        # ASSERT
+        assert sorted(p.name for p in tmp_path.iterdir()) == [
+            "New Song - Example Artist.m4a",
+            "Old Song - Example Artist.m4a",
+        ]
+        assert (report.completed, report.skipped) == (1, 1)
 
 
 def test_organize_path_flat():

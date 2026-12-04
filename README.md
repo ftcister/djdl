@@ -1,6 +1,6 @@
 # djdl
 
-Multi-platform DJ music downloader for YouTube, Spotify, and Apple Music. Downloads tracks and playlists at maximum Rekordbox-compatible quality (AAC M4A) with full metadata, BPM/key analysis, and automatic Rekordbox XML export.
+Multi-platform DJ music downloader for YouTube, Spotify, and Apple Music. Downloads tracks and playlists at maximum Rekordbox-compatible quality (AAC M4A) with full metadata.
 
 ## Features
 
@@ -9,8 +9,6 @@ Multi-platform DJ music downloader for YouTube, Spotify, and Apple Music. Downlo
 - **Apple Music** — Direct AAC 256kbps download with subscription auth
 - **Flat output** — All files land directly in your configured folder
 - **Metadata embedding** — Title, artist, album, artwork, genre via mutagen
-- **BPM & Key analysis** — Automatic analysis with librosa, writes TBPM/TKEY tags
-- **Rekordbox XML export** — Auto-generates XML for direct Rekordbox import
 
 ## Installation
 
@@ -110,8 +108,6 @@ djdl https://youtube.com/playlist?list=xxx
 **What happens:**
 - Downloads AAC M4A at best available quality
 - Embeds metadata (title, artist, album, artwork, genre)
-- Analyzes BPM and key automatically
-- Generates `DJ.xml` in your download folder for Rekordbox import
 - All files land **flat** in your configured folder (no subfolders)
 
 ### 4. After downloading
@@ -124,7 +120,6 @@ You will see:
 ```
 Bass Rider - Sidney Charles.m4a
 Knock2 - dashstar＊ (VIP).m4a
-DJ.xml                      ← import this into Rekordbox
 ```
 
 ### 5. Update
@@ -136,7 +131,6 @@ djdl update                 # Pull latest changes and upgrade
 ### 6. Other commands
 
 ```bash
-djdl analyze                # Analyze BPM/key for all tracks in folder
 djdl --help                 # Show all available commands
 ```
 
@@ -177,7 +171,6 @@ Paste your media-user-token here: [paste-token]
 ```
 djdl <url>              # Download track/playlist (auto-detect platform)
 djdl set-folder [path]  # Set output directory
-djdl analyze [folder]   # Analyze BPM/key for all tracks
 djdl auth               # Authenticate Apple Music
 djdl update             # Update djdl to latest version
 djdl --help             # Show help
@@ -235,7 +228,6 @@ make validate       # lint-fix + format + typecheck + test
 make clean          # Remove test artifacts and pycache
 make test-auth      # Run auth tests only
 make test-integration   # Run integration tests only
-make test-rekordbox     # Run rekordbox tests only
 ```
 
 ## Architecture
@@ -246,8 +238,6 @@ dj_dl/
   config.py           # YAML configuration
   downloader.py       # Download manager with concurrency
   metadata.py         # Mutagen metadata embedder
-  analyzer.py         # BPM/key detection with librosa
-  rekordbox_xml.py    # Rekordbox XML export
   auth.py             # Apple Music authentication
   providers/
     base.py           # BaseProvider ABC

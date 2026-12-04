@@ -107,7 +107,7 @@ async def test_download_track(fixture):
     if not result.tracks:
         pytest.skip("No tracks found")
 
-    config = Config(output_dir=Path(__file__).parent / "results", organize_by="none")
+    config = Config(output_dir=Path(__file__).parent / "results")
     manager = DownloadManager(config)
 
     report = await manager.download(result, provider)

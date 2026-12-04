@@ -13,7 +13,6 @@ from rich.console import Console
 from rich.progress import Progress, SpinnerColumn, TaskProgressColumn
 from rich.table import Table
 
-from dj_dl.analyzer import analyze_track, is_analyzed
 from dj_dl.auth import authenticate_apple_music_interactive
 from dj_dl.config import Config, load_config
 from dj_dl.downloader import DownloadJob, DownloadManager
@@ -25,7 +24,7 @@ from dj_dl.providers.youtube import YouTubeProvider
 app = typer.Typer(no_args_is_help=True)
 console = Console()
 
-KNOWN_COMMANDS = {"download", "set-folder", "analyze", "auth", "update"}
+KNOWN_COMMANDS = {"download", "set-folder", "auth", "update"}
 
 
 def get_provider(name: str, config: Config) -> Any:
@@ -55,7 +54,6 @@ def download(
     config = load_config()
 
     # Overridden in memory and never saved, so the folder set by set-folder is untouched.
-    # Both the audio files and the Rekordbox XML follow config.output_dir.
     if output_dir:
         config.output_dir = Path(output_dir).expanduser().resolve()
         config.output_dir.mkdir(parents=True, exist_ok=True)
@@ -134,55 +132,6 @@ def set_folder(
     config.output_dir = new_path
     config.save()
     console.print(f"Output folder set to: [green]{new_path}[/green]")
-
-
-@app.command()
-def analyze(
-    folder: str = typer.Argument(None, help="Folder to scan. Defaults to set-folder path."),
-) -> None:
-    config = load_config()
-    target = Path(folder).expanduser() if folder else config.output_dir
-
-    if not target.exists():
-        console.print(f"[red]Folder not found: {target}[/red]")
-        raise typer.Exit(1)
-
-    audio_files = (
-        list(target.rglob("*.m4a")) + list(target.rglob("*.mp3")) + list(target.rglob("*.flac"))
-    )
-
-    analyzed = 0
-    skipped = 0
-    errors = 0
-
-    with Progress(console=console) as progress:
-        task = progress.add_task("[cyan]Analyzing tracks...", total=len(audio_files))
-
-        for filepath in audio_files:
-            if is_analyzed(filepath):
-                skipped += 1
-                progress.advance(task)
-                continue
-
-            try:
-                result = analyze_track(filepath)
-                analyzed += 1
-                progress.print(
-                    f"[green]✓[/green] {filepath.name} — {result.bpm:.1f} BPM, {result.key}"
-                )
-            except Exception as e:
-                errors += 1
-                progress.print(f"[red]✗[/red] {filepath.name} — {e}")
-
-            progress.advance(task)
-
-    table = Table(title="Analysis Report")
-    table.add_column("Status", style="cyan")
-    table.add_column("Count", style="magenta")
-    table.add_row("Analyzed", str(analyzed))
-    table.add_row("Skipped (already analyzed)", str(skipped))
-    table.add_row("Errors", str(errors))
-    console.print(table)
 
 
 @app.command()
