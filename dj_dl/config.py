@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import logging
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_CONFIG_PATH = Path.home() / ".config" / "dj-dl" / "config.yaml"
 
@@ -41,19 +44,45 @@ class Config:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Config:
-        """Create Config from dictionary."""
-        data = data.copy()
-        spotify_data = data.pop("spotify", {})
-        apple_music_data = data.pop("apple_music", {})
+        """Create Config from the mapping a config file holds.
+
+        A key that is not a field of `Config` or of its section is left out, and all such keys
+        are named in one warning, a section's as `section.key`. A section that is missing or
+        holds nothing loads as its defaults.
+        """
+        unknown: list[str] = []
+
+        def known(
+            values: dict[str, Any] | None,
+            *,
+            of: type[Config] | type[SpotifyConfig] | type[AppleMusicConfig],
+            prefix: str = "",
+        ) -> dict[str, Any]:
+            """The entries of `values` that are fields of `of`.
+
+            Records every other key in `unknown`, prefixed with `prefix`.
+            """
+            names = {f.name for f in fields(of)}
+            values = values or {}
+            unknown.extend(f"{prefix}{key}" for key in values if key not in names)
+            return {key: value for key, value in values.items() if key in names}
+
+        data = known(data, of=cls)
+        spotify = SpotifyConfig(
+            **known(data.pop("spotify", None), of=SpotifyConfig, prefix="spotify.")
+        )
+        apple_music = AppleMusicConfig(
+            **known(data.pop("apple_music", None), of=AppleMusicConfig, prefix="apple_music.")
+        )
+        if unknown:
+            logger.warning(
+                "Ignoring unknown keys in the config file: %s", ", ".join(sorted(unknown))
+            )
 
         if "output_dir" in data:
             data["output_dir"] = Path(data["output_dir"]).expanduser()
 
-        return cls(
-            **data,
-            spotify=SpotifyConfig(**spotify_data),
-            apple_music=AppleMusicConfig(**apple_music_data),
-        )
+        return cls(**data, spotify=spotify, apple_music=apple_music)
 
     def to_dict(self) -> dict[str, Any]:
         """Convert Config to dictionary."""
