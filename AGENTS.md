@@ -51,7 +51,6 @@ tests/
 @dataclass
 class Config:
     output_dir: Path = ~/Music/DJ
-    organize_by: str = "none"  # Always flat output
     apple_music: AppleMusicConfig
 ```
 
@@ -146,8 +145,6 @@ Runtime dependencies use `~=` (compatible release) in `pyproject.toml`, except y
 - spotipy ~= 2.26.0
 - ytmusicapi ~= 1.12.0
 - rapidfuzz ~= 3.13.0
-- browser-cookie3 ~= 0.20.1
-- playwright ~= 1.59.0
 
 ## Installation & Distribution
 

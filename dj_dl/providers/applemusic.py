@@ -17,7 +17,6 @@ from dj_dl.providers.base import (
     Track,
     filename_stem,
 )
-from dj_dl.providers.youtube import YouTubeProvider
 
 if TYPE_CHECKING:
     from gamdl.api import AppleMusicApi
@@ -32,8 +31,6 @@ class AppleMusicProvider(BaseProvider):
 
     def __init__(self, cookies_path: str | None = None) -> None:
         self.cookies_path = cookies_path
-        self._api = None
-        self._youtube = YouTubeProvider()
 
     def can_handle(self, url: str) -> bool:
         return "music.apple.com" in url

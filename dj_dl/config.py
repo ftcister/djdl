@@ -34,9 +34,6 @@ class Config:
     """Main configuration for dj-dl."""
 
     output_dir: Path = field(default_factory=lambda: Path.home() / "Music" / "DJ")
-    audio_format: str = "m4a"
-    audio_quality: int = 0
-    organize_by: str = "none"
     concurrent_downloads: int = 3
     spotify: SpotifyConfig = field(default_factory=SpotifyConfig)
     apple_music: AppleMusicConfig = field(default_factory=AppleMusicConfig)
@@ -92,9 +89,6 @@ class Config:
         """Convert Config to dictionary."""
         return {
             "output_dir": str(self.output_dir),
-            "audio_format": self.audio_format,
-            "audio_quality": self.audio_quality,
-            "organize_by": self.organize_by,
             "concurrent_downloads": self.concurrent_downloads,
             "spotify": {
                 "client_id": self.spotify.client_id,
@@ -130,4 +124,6 @@ def load_config(path: str | Path | None = None) -> Config:
 
 # Keys that config files written by earlier versions hold. `Config.from_dict` drops them without
 # naming them in its warning, since djdl wrote them and the user has nothing to fix.
-_RETIRED_KEYS: frozenset[str] = frozenset({"auto_analyze"})
+_RETIRED_KEYS: frozenset[str] = frozenset(
+    {"audio_format", "audio_quality", "auto_analyze", "organize_by"}
+)

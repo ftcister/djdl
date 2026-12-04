@@ -1,68 +1,8 @@
 from __future__ import annotations
 
-from collections.abc import Callable
 from pathlib import Path
 
-import browser_cookie3
-
 from dj_dl.config import load_config
-
-APPLE_MUSIC_URL = "https://music.apple.com"
-COOKIE_NAME = "media-user-token"
-
-
-def _try_read_browser_cookies() -> str | None:
-    browsers: list[Callable] = [
-        browser_cookie3.chrome,
-        browser_cookie3.firefox,
-        browser_cookie3.edge,
-        browser_cookie3.safari,
-    ]
-
-    for browser_fn in browsers:
-        try:
-            cj = browser_fn()
-            for cookie in cj:
-                if cookie.name == COOKIE_NAME and "apple.com" in cookie.domain and cookie.value:
-                    return cookie.value
-        except Exception:
-            continue
-
-    return None
-
-
-def _extract_with_playwright() -> str | None:
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        return None
-
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=False)
-        context = browser.new_context()
-        page = context.new_page()
-
-        page.goto(APPLE_MUSIC_URL)
-        page.wait_for_load_state("networkidle")
-
-        input(
-            "\nBrowser opened to music.apple.com. "
-            "Please log in to Apple Music if needed, "
-            "then press Enter here to save auth..."
-        )
-
-        cookies = context.cookies()
-        browser.close()
-
-        for cookie in cookies:
-            if (
-                cookie["name"] == COOKIE_NAME
-                and "apple.com" in cookie["domain"]
-                and cookie["value"]
-            ):
-                return cookie["value"]
-
-    return None
 
 
 def _has_existing_auth() -> bool:
