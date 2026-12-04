@@ -128,6 +128,8 @@ Knock2 - dashstar＊ (VIP).m4a
 djdl update                 # Pull latest changes and upgrade
 ```
 
+It upgrades djdl and every package it depends on to the newest release their requirements allow.
+
 ### 6. Other commands
 
 ```bash

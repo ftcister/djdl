@@ -171,12 +171,10 @@ def update() -> None:
     console.print(result.stdout)
 
     console.print("[cyan]Upgrading djdl...[/cyan]")
-    # uv leaves an installed package alone while it still satisfies the requirement. yt-dlp
-    # and gamdl stop working when YouTube or Apple Music change their sites, so both are
-    # upgraded explicitly.
+    # uv keeps an installed package while it still satisfies its requirement, so without
+    # --upgrade nothing but a changed requirement would ever move a package to a newer release.
     result = subprocess.run(
-        ["uv", "tool", "install", "-e", ".", "--quiet"]
-        + ["--upgrade-package", "yt-dlp", "--upgrade-package", "gamdl"],
+        ["uv", "tool", "install", "-e", ".", "--quiet", "--upgrade"],
         cwd=repo_dir,
         capture_output=True,
         text=True,

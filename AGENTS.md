@@ -127,13 +127,14 @@ uv add <package>
 
 ## Dependencies with Versions
 
-Runtime dependencies use `~=` (compatible release) in `pyproject.toml`, except yt-dlp:
+Runtime dependencies use `~=` (compatible release) in `pyproject.toml`, except yt-dlp.
+`djdl update` upgrades every package to the newest release their requirements allow:
 
 - yt-dlp[default] >= 2026.10.26 — no upper bound, because YouTube changes break older
-  yt-dlp releases; `djdl update` upgrades it on every run. The `default` extra installs
-  `yt-dlp-ejs`, the scripts yt-dlp runs in a JavaScript runtime such as Deno to solve
-  YouTube's challenges.
-- gamdl ~= 3.9 — `djdl update` upgrades it within 3.x on every run, because changes to
+  yt-dlp releases; `djdl update` upgrades it to the newest release. The `default` extra
+  installs `yt-dlp-ejs`, the scripts yt-dlp runs in a JavaScript runtime such as Deno to
+  solve YouTube's challenges.
+- gamdl ~= 3.9 — `djdl update` upgrades it to the newest 3.x release, because changes to
   the Apple Music website break older releases. 4.x rewrote the API djdl calls.
 - mutagen ~= 1.47.0
 - pillow ~= 13.0.0
