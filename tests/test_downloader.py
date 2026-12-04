@@ -78,6 +78,26 @@ def test_existing_file_matches_sanitized_filename(tmp_path):
     assert manager._existing_file(job) == existing
 
 
+class TestExistingFile:
+    def test_file_inside_a_leftover_download_folder_is_not_taken_as_downloaded(
+        self, tmp_path: Path
+    ) -> None:
+        """A track found only in a download folder that a killed run left behind is not skipped."""
+        # ARRANGE
+        leftover = tmp_path / ".ytdlp-abc123"
+        leftover.mkdir()
+        (leftover / "Example Song - Example Artist.m4a").touch()
+        job = DownloadJob(
+            track=Track(title="Example Song", artist="Example Artist"), output_dir=tmp_path
+        )
+
+        # ACT
+        existing = DownloadManager(Config(output_dir=tmp_path))._existing_file(job)
+
+        # ASSERT
+        assert existing is None
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "second_url",
