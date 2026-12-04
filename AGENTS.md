@@ -136,7 +136,7 @@ Runtime dependencies use `~=` (compatible release) in `pyproject.toml`, except y
 - gamdl ~= 3.9 — `djdl update` upgrades it within 3.x on every run, because changes to
   the Apple Music website break older releases. 4.x rewrote the API djdl calls.
 - mutagen ~= 1.47.0
-- pillow ~= 12.2.0
+- pillow ~= 13.0.0
 - structlog ~= 25.5.0
 - httpx ~= 0.28.1
 - typer ~= 0.25.1
