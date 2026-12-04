@@ -10,8 +10,10 @@ from typing import Any
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 from rich.progress import Progress, SpinnerColumn, TaskProgressColumn
 from rich.table import Table
+from yt_dlp.cookies import SUPPORTED_BROWSERS
 
 from dj_dl.auth import authenticate_apple_music_interactive
 from dj_dl.config import Config, load_config
@@ -29,7 +31,7 @@ KNOWN_COMMANDS = {"download", "set-folder", "auth", "update"}
 
 def get_provider(name: str, config: Config) -> Any:
     if name == "youtube":
-        return YouTubeProvider()
+        return YouTubeProvider(cookies_from_browser=config.youtube.cookies_from_browser)
     elif name == "spotify":
         return SpotifyProvider(
             client_id=config.spotify.client_id,
@@ -139,7 +141,37 @@ def auth(
     token: str = typer.Option(
         None, "--token", help="Paste media-user-token directly (non-interactive)"
     ),
+    youtube_browser: str = typer.Option(
+        None,
+        "--youtube-browser",
+        help=(
+            "Browser to read the YouTube session from, for videos only signed-in adults can see; "
+            "'none' stops using one"
+        ),
+    ),
 ) -> None:
+    """Save the Apple Music token, or choose the browser to read the YouTube session from."""
+    if youtube_browser:
+        if youtube_browser != "none" and youtube_browser not in SUPPORTED_BROWSERS:
+            console.print(
+                f"[red]djdl cannot read a YouTube session from {escape(youtube_browser)}. "
+                f"Choose one of: {', '.join(sorted(SUPPORTED_BROWSERS))}, or none[/red]"
+            )
+            raise typer.Exit(1)
+        config = load_config()
+        config.youtube.cookies_from_browser = None if youtube_browser == "none" else youtube_browser
+        config.save()
+        if config.youtube.cookies_from_browser is None:
+            console.print("[green]djdl downloads every YouTube video without a session.[/green]")
+        else:
+            console.print(
+                "[green]Videos YouTube shows only to signed-in adults will be downloaded with "
+                f"your {youtube_browser} session.[/green]\n"
+                "yt-dlp warns that YouTube may suspend an account used with it. On macOS, run "
+                "djdl from a terminal allowed to read other apps' data (System Settings, Privacy "
+                "& Security), and click Allow, not Always Allow, if the Keychain asks."
+            )
+
     if token:
         from dj_dl.auth import _save_cookies
 
@@ -147,6 +179,8 @@ def auth(
         config.apple_music.cookies_path = _save_cookies(token)
         config.save()
         console.print("[green]Apple Music auth saved.[/green]")
+
+    if youtube_browser or token:
         return
 
     success, message = authenticate_apple_music_interactive()

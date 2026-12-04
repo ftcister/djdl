@@ -9,8 +9,8 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
-from dj_dl.cli import KNOWN_COMMANDS, app, main
-from dj_dl.config import Config
+from dj_dl.cli import KNOWN_COMMANDS, app, get_provider, main
+from dj_dl.config import Config, YouTubeConfig, load_config
 from dj_dl.downloader import DownloadReport
 from dj_dl.providers.base import ProviderError, ProviderResult, Track
 
@@ -148,3 +148,78 @@ class TestCommands:
         # ASSERT
         assert exit_info.value.code == 1
         assert "Could not detect platform" in capsys.readouterr().out
+
+
+class TestAuthYouTubeBrowser:
+    @pytest.fixture
+    def config_file(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+        """The file `load_config` and `Config.save` use, in place of the one in the home folder."""
+        path = tmp_path / "config.yaml"
+        monkeypatch.setattr("dj_dl.config.DEFAULT_CONFIG_PATH", path)
+        return path
+
+    def test_browser_is_saved_with_the_risk_stated(self, config_file: Path) -> None:
+        """`djdl auth --youtube-browser chrome` saves chrome and states that YouTube may suspend
+        an account used with yt-dlp.
+        """
+        # ACT
+        result = runner.invoke(app, ["auth", "--youtube-browser", "chrome"])
+
+        # ASSERT
+        assert result.exit_code == 0
+        assert load_config(config_file).youtube.cookies_from_browser == "chrome"
+        assert "suspend" in result.output
+
+    def test_browser_yt_dlp_cannot_read_is_rejected(self, config_file: Path) -> None:
+        """A browser yt-dlp cannot read is refused, naming those it can read, and is not saved."""
+        # ACT
+        result = runner.invoke(app, ["auth", "--youtube-browser", "netscape"])
+
+        # ASSERT
+        assert result.exit_code == 1
+        assert "chrome" in result.output
+        assert load_config(config_file).youtube.cookies_from_browser is None
+
+    def test_none_stops_using_a_session(self, config_file: Path) -> None:
+        """`djdl auth --youtube-browser none` leaves no browser chosen, and says so."""
+        # ARRANGE
+        runner.invoke(app, ["auth", "--youtube-browser", "chrome"])
+
+        # ACT
+        result = runner.invoke(app, ["auth", "--youtube-browser", "none"])
+
+        # ASSERT
+        assert result.exit_code == 0
+        assert load_config(config_file).youtube.cookies_from_browser is None
+        assert "without a session" in result.output
+
+    def test_token_given_with_the_browser_is_saved_too(
+        self, config_file: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """An Apple Music token given in the same command as the browser is saved as well."""
+        # ARRANGE
+        # The token file is written under the home folder.
+        monkeypatch.setattr(Path, "home", lambda: tmp_path)
+
+        # ACT
+        result = runner.invoke(
+            app, ["auth", "--youtube-browser", "chrome", "--token", "fictional-token"]
+        )
+
+        # ASSERT
+        assert result.exit_code == 0
+        config = load_config(config_file)
+        assert config.youtube.cookies_from_browser == "chrome"
+        assert config.apple_music.cookies_path is not None
+        assert "fictional-token" in Path(config.apple_music.cookies_path).read_text()
+
+    def test_youtube_provider_reads_the_browser_in_the_config(self) -> None:
+        """The YouTube provider djdl builds reads the session from the browser the config names."""
+        # ARRANGE
+        config = Config(youtube=YouTubeConfig(cookies_from_browser="chrome"))
+
+        # ACT
+        provider = get_provider("youtube", config)
+
+        # ASSERT
+        assert provider.cookies_from_browser == "chrome"

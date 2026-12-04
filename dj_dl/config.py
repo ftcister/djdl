@@ -30,6 +30,17 @@ class AppleMusicConfig:
 
 
 @dataclass
+class YouTubeConfig:
+    """YouTube configuration.
+
+    `cookies_from_browser` names the browser, as yt-dlp names it, whose YouTube session djdl uses
+    for a video YouTube shows only to signed-in adults. None downloads every video without one.
+    """
+
+    cookies_from_browser: str | None = None
+
+
+@dataclass
 class Config:
     """Main configuration for dj-dl."""
 
@@ -37,6 +48,7 @@ class Config:
     concurrent_downloads: int = 3
     spotify: SpotifyConfig = field(default_factory=SpotifyConfig)
     apple_music: AppleMusicConfig = field(default_factory=AppleMusicConfig)
+    youtube: YouTubeConfig = field(default_factory=YouTubeConfig)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Config:
@@ -51,7 +63,7 @@ class Config:
         def known(
             values: dict[str, Any] | None,
             *,
-            of: type[Config] | type[SpotifyConfig] | type[AppleMusicConfig],
+            of: type[Config] | type[SpotifyConfig] | type[AppleMusicConfig] | type[YouTubeConfig],
             prefix: str = "",
         ) -> dict[str, Any]:
             """The entries of `values` that are fields of `of`.
@@ -75,6 +87,9 @@ class Config:
         apple_music = AppleMusicConfig(
             **known(data.pop("apple_music", None), of=AppleMusicConfig, prefix="apple_music.")
         )
+        youtube = YouTubeConfig(
+            **known(data.pop("youtube", None), of=YouTubeConfig, prefix="youtube.")
+        )
         if unknown:
             logger.warning(
                 "Ignoring unknown keys in the config file: %s", ", ".join(sorted(unknown))
@@ -83,7 +98,7 @@ class Config:
         if "output_dir" in data:
             data["output_dir"] = Path(data["output_dir"]).expanduser()
 
-        return cls(**data, spotify=spotify, apple_music=apple_music)
+        return cls(**data, spotify=spotify, apple_music=apple_music, youtube=youtube)
 
     def to_dict(self) -> dict[str, Any]:
         """Convert Config to dictionary."""
@@ -96,6 +111,9 @@ class Config:
             },
             "apple_music": {
                 "cookies_path": self.apple_music.cookies_path,
+            },
+            "youtube": {
+                "cookies_from_browser": self.youtube.cookies_from_browser,
             },
         }
 
