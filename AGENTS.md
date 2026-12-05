@@ -52,6 +52,7 @@ tests/
 class Config:
     output_dir: Path = ~/Music/DJ
     apple_music: AppleMusicConfig
+    youtube: YouTubeConfig
 ```
 
 **Flat Output**: Finished downloads land directly in `config.output_dir`, no subfolders. While a track downloads, its files sit in a hidden folder there (`.ytdlp-*` for YouTube and Spotify, `.gamdl-*` for Apple Music) that is removed when the download ends.
@@ -96,7 +97,17 @@ uv add <package>
 
 ## Auth System
 
-**YouTube/Spotify**: No auth required. Spotify uses public embed pages as fallback.
+**YouTube**: No auth required, except for videos YouTube shows only to signed-in adults.
+- User runs `djdl auth --youtube-browser <browser>`, naming a browser yt-dlp reads cookies
+  from, which saves it in `youtube.cookies_from_browser`; `none` clears it
+- When YouTube refuses a video for age, in `extract` or in `download`, `YouTubeProvider`
+  reads that browser's youtube.com cookies, at most once per run, and retries just that
+  video with them; the cookies stay in memory
+- On macOS the terminal running djdl needs access to other apps' data, and Chromium browsers
+  ask for the Keychain entry that decrypts their cookies
+
+**Spotify**: No auth required. Spotify uses public embed pages as fallback. Its YouTube
+matches download without a YouTube session.
 
 **Apple Music**: Requires `media-user-token` cookie from browser.
 - User runs `djdl auth`

@@ -83,9 +83,14 @@ djdl set-folder ~/Music/DJ
 
 # Authenticate Apple Music (only if you want Apple Music downloads)
 djdl auth
+
+# Choose the browser whose YouTube session downloads age-restricted videos (optional)
+djdl auth --youtube-browser chrome
 ```
 
 **Apple Music auth** shows step-by-step instructions to copy your `media-user-token` cookie from the browser. Paste it and done. The token expires: when a download stops with `Apple Music rejected the saved token`, run `djdl auth` again.
+
+**YouTube session**: see [Age-restricted YouTube videos](#age-restricted-youtube-videos).
 
 ### 3. Download music (daily usage)
 
@@ -138,7 +143,7 @@ djdl --help                 # Show all available commands
 
 | Platform | Required | Command |
 |----------|----------|---------|
-| YouTube | No | — |
+| YouTube | Only for age-restricted videos | `djdl auth --youtube-browser <browser>` |
 | Spotify | No | Optional API keys for better metadata |
 | Apple Music | Yes | `djdl auth` |
 
@@ -166,12 +171,30 @@ Steps:
 Paste your media-user-token here: [paste-token]
 ```
 
+### Age-restricted YouTube videos
+
+YouTube shows some videos only to signed-in adults. Without a session, such a video fails with `YouTube shows this video only to signed-in adults`, whether it is a playlist track or a link to one video. To download them, choose the browser where you are signed in to YouTube:
+
+```bash
+djdl auth --youtube-browser chrome
+```
+
+It accepts the browsers yt-dlp reads: brave, chrome, chromium, edge, firefox, opera, safari, vivaldi and whale. To stop using the session, run `djdl auth --youtube-browser none`.
+
+- djdl reads the browser only when YouTube refuses a video for age, at most once per run, and retries just that video with the session. Every other video downloads without your account.
+- Of the cookies the browser holds, djdl keeps only youtube.com's, in memory, and never saves them. To read Firefox or a Chromium browser, yt-dlp copies its cookie database to a temporary folder that it then deletes; Safari's cookie file is read where it is.
+- Spotify tracks are not retried: their YouTube matches always download without a session.
+- yt-dlp warns that YouTube may suspend, for a while or for good, an account used with it.
+- On macOS, the browser's data is protected: run djdl from a terminal allowed to read other apps' data (System Settings → Privacy & Security). For Chrome, Brave and other Chromium browsers, macOS asks for the Keychain entry that decrypts the cookies: click **Allow**, not **Always Allow**, which would let any program read it without asking.
+- If a track fails with `YouTube still refuses this video`, sign in to YouTube in that browser with an adult account.
+
 ### Command Reference
 
 ```
 djdl <url>              # Download track/playlist (auto-detect platform)
 djdl set-folder [path]  # Set output directory
 djdl auth               # Authenticate Apple Music
+djdl auth --youtube-browser <browser>  # Use a browser's YouTube session for age-restricted videos
 djdl update             # Update djdl to latest version
 djdl --help             # Show help
 ```
