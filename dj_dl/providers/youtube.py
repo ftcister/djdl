@@ -93,6 +93,11 @@ class YouTubeProvider(BaseProvider):
             tracks = []
             for idx, entry in enumerate(info.get("entries", []), 1):
                 if entry:
+                    if not entry.get("title"):
+                        logger.warning(
+                            "Skipping playlist entry %d without a title for %s", idx, url
+                        )
+                        continue
                     tracks.append(self._entry_to_track(entry, idx))
             expected = info.get("playlist_count") or 0
             if expected and len(tracks) < expected:
