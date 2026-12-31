@@ -219,6 +219,22 @@ async def test_extract_warns_when_playlist_incomplete(caplog):
 
 
 @pytest.mark.asyncio
+async def test_extract_skips_playlist_entries_without_a_title(caplog):
+    entries = [_flat_entry(1), {"url": "https://youtu.be/private", "title": None}, _flat_entry(3)]
+    info = {"_type": "playlist", "title": "P", "playlist_count": 3, "entries": entries}
+    with (
+        patch("yt_dlp.YoutubeDL", return_value=_mock_ydl(info)),
+        caplog.at_level(logging.WARNING, logger="dj_dl.providers.youtube"),
+    ):
+        result = await YouTubeProvider().extract("https://youtube.com/playlist?list=x")
+
+    assert [track.title for track in result.tracks] == ["Song 1", "Song 3"]
+    assert [track.track_number for track in result.tracks] == [1, 3]
+    assert "Skipping playlist entry 2 without a title" in caplog.text
+    assert "got 2 of 3 tracks" in caplog.text
+
+
+@pytest.mark.asyncio
 async def test_extract_returns_no_tracks_when_extraction_fails(caplog):
     with (
         patch("yt_dlp.YoutubeDL", return_value=_mock_ydl(None)),
